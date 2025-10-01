@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#7c3aed">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Chill RPG">
+    <title>Chill RPG - Fiche de Personnage</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            overscroll-behavior: none;
+        }
+        input:disabled, textarea:disabled, button:disabled {
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 min-h-screen">
+    <div id="app"></div>
+
+    <script>
+        const { createElement: h, useState } = React;
+
+        function ChillApp() {
+            const getInitialCharacter = () => {
+                try {
+                    const saved = localStorage.getItem('chillCharacter');
+                    if (saved) return JSON.parse(saved);
+                } catch (e) {
+                    console.error('Erreur chargement:', e);
+                }
+                return {
+                    nom: '',
+                    profession: '',
+                    age: '',
+                    sexe: '',
+                    force: 50,
+                    dexterite: 50,
+                    constitution: 50,
+                    intelligence: 50,
+                    volonte: 50,
+                    charisme: 50,
+                    perception: 50,
+                    chance: 50,
+                    pointsDeVie: 50,
+                    pointsDeVieCourants: 50,
+                    pointsDeFatigue: 50,
+                    pointsDeFatigueCourants: 50,
+                    competences: [
+                        { nom: 'Art', niveau: 0 },
+                        { nom: 'Athlétisme', niveau: 0 },
+                        { nom: 'Combat au corps à corps', niveau: 0 },
+                        { nom: 'Conduite', niveau: 0 },
+                        { nom: 'Connaissance', niveau: 0 },
+                        { nom: 'Discrétion', niveau: 0 },
+                        { nom: 'Médecine', niveau: 0 },
+                        { nom: 'Perception', niveau: 0 },
+                        { nom: 'Persuasion', niveau: 0 },
+                        { nom: 'Sciences', niveau: 0 },
+                        { nom: 'Technique', niveau: 0 },
+                        { nom: 'Tir', niveau: 0 }
+                    ],
+                    equipement: [],
+                    armes: [],
+                    notes: '',
+                    historique: ''
+                };
+            };
+
+            const [character, setCharacter] = useState(getInitialCharacter);
+            const [editMode, setEditMode] = useState(true);
+            const [activeTab, setActiveTab] = useState('caracteristiques');
+            const [newItem, setNewItem] = useState('');
+            const [newArme, setNewArme] = useState({ nom: '', degats: '', portee: '' });
+
+            React.useEffect(() => {
+                try {
+                    localStorage.setItem('chillCharacter', JSON.stringify(character));
+                } catch (e) {
+                    console.error('Erreur sauvegarde:', e);
+                }
+            }, [character]);
+
+            const updateCharacter = (field, value) => {
+                setCharacter(prev => ({ ...prev, [field]: value }));
+            };
+
+            const updateCaracteristique = (field, value) => {
+                const numValue = parseInt(value) || 0;
+                setCharacter(prev => ({ ...prev, [field]: numValue }));
+            };
+
+            const updateCompetence = (index, value) => {
+                const newCompetences = [...character.competences];
+                newCompetences[index].niveau = parseInt(value) || 0;
+                setCharacter(prev => ({ ...prev, competences: newCompetences }));
+            };
+
+            const addEquipement = () => {
+                if (newItem.trim()) {
+                    setCharacter(prev => ({
+                        ...prev,
+                        equipement: [...prev.equipement, newItem.trim()]
+                    }));
+                    setNewItem('');
+                }
+            };
+
+            const removeEquipement = (index) => {
+                setCharacter(prev => ({
+                    ...prev,
+                    equipement: prev.equipement.filter((_, i) => i !== index)
+                }));
+            };
+
+            const addArme = () => {
+                if (newArme.nom.trim()) {
+                    setCharacter(prev => ({
+                        ...prev,
+                        armes: [...prev.armes, { ...newArme }]
+                    }));
+                    setNewArme({ nom: '', degats: '', portee: '' });
+                }
+            };
+
+            const removeArme = (index) => {
+                setCharacter(prev => ({
+                    ...prev,
+                    armes: prev.armes.filter((_, i) => i !== index)
+                }));
+            };
+
+            const saveCharacter = () => {
+                const dataStr = JSON.stringify(character, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = (character.nom || 'personnage') + '_chill.json';
+                link.click();
+                alert('Personnage exporté !');
+            };
+
+            const loadCharacter = (event) => {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const data = JSON.parse(e.target.result);
+                            setCharacter(data);
+                            alert('Personnage chargé !');
+                        } catch (error) {
+                            alert('Erreur lors du chargement du fichier');
+                        }
+                    };
+                    reader.readAsText(file);
+                }
+            };
+
+            const renderCaracteristiques = () => {
+                return h('div', null,
+                    h('h2', { className: 'text-xl font-bold text-white mb-4' }, 'Caractéristiques'),
+                    
+                    h('div', { className: 'grid grid-cols-2 gap-3 mb-6 bg-gray-700 p-3 rounded-lg' },
+                        h('div', null,
+                            h('label', { className: 'text-purple-300 font-semibold text-sm' }, 'Points de Vie'),
+                            h('div', { className: 'flex gap-2 mt-2' },
+                                h('div', { className: 'flex-1' },
+                                    h('label', { className: 'text-gray-400 text-xs' }, 'Max'),
+                                    h('input', {
+                                        type: 'number',
+                                        value: character.pointsDeVie,
+                                        onChange: (e) => updateCaracteristique('pointsDeVie', e.target.value),
+                                        disabled: !editMode,
+                                        className: 'w-full bg-gray-600 text-white px-2 py-1 rounded mt-1 text-lg font-bold text-center'
+                                    })
+                                ),
+                                h('div', { className: 'flex-1' },
+                                    h('label', { className: 'text-gray-400 text-xs' }, 'Actuel'),
+                                    h('input', {
+                                        type: 'number',
+                                        value: character.pointsDeVieCourants,
+                                        onChange: (e) => updateCaracteristique('pointsDeVieCourants', e.target.value),
+                                        disabled: !editMode,
+                                        className: 'w-full bg-gray-600 text-white px-2 py-1 rounded mt-1 text-lg font-bold text-center'
+                                    })
+                                )
+                            )
+                        ),
+                        h('div', null,
+                            h('label', { className: 'text-purple-300 font-semibold text-sm' }, 'Points de Fatigue'),
+                            h('div', { className: 'flex gap-2 mt-2' },
+                                h('div', { className: 'flex-1' },
+                                    h('label', { className: 'text-gray-400 text-xs' }, 'Max'),
+                                    h('input', {
+                                        type: 'number',
+                                        value: character.pointsDeFatigue,
+                                        onChange: (e) => updateCaracteristique('pointsDeFatigue', e.target.value),
+                                        disabled: !editMode,
+                                        className: 'w-full bg-gray-600 text-white px-2 py-1 rounded mt-1 text-lg font-bold text-center'
+                                    })
+                                ),
+                                h('div', { className: 'flex-1' },
+                                    h('label', { className: 'text-gray-400 text-xs' }, 'Actuel'),
+                                    h('input', {
+                                        type: 'number',
+                                        value: character.pointsDeFatigueCourants,
+                                        onChange: (e) => updateCaracteristique('pointsDeFatigueCourants', e.target.value),
+                                        disabled: !editMode,
+                                        className: 'w-full bg-gray-600 text-white px-2 py-1 rounded mt-1 text-lg font-bold text-center'
+                                    })
+                                )
+                            )
+                        )
+                    ),
+
+                    h('div', { className: 'grid grid-cols-2 gap-3' },
+                        ['force', 'dexterite', 'constitution', 'intelligence', 'volonte', 'charisme', 'perception', 'chance'].map(carac =>
+                            h('div', { key: carac, className: 'bg-gray-700 p-3 rounded-lg' },
+                                h('label', { className: 'text-purple-300 font-semibold capitalize text-sm' }, carac),
+                                h('input', {
+                                    type: 'number',
+                                    value: character[carac],
+                                    onChange: (e) => updateCaracteristique(carac, e.target.value),
+                                    disabled: !editMode,
+                                    className: 'w-full bg-gray-600 text-white px-2 py-2 rounded mt-2 text-xl font-bold text-center'
+                                })
+                            )
+                        )
+                    )
+                );
+            };
+
+            const renderCompetences = () => {
+                return h('div', null,
+                    h('h2', { className: 'text-xl font-bold text-white mb-4' }, 'Compétences'),
+                    h('div', { className: 'space-y-2' },
+                        character.competences.map((comp, index) =>
+                            h('div', { key: index, className: 'bg-gray-700 p-3 rounded-lg flex items-center justify-between' },
+                                h('label', { className: 'text-purple-300 font-semibold flex-1' }, comp.nom),
+                                h('input', {
+                                    type: 'number',
+                                    value: comp.niveau,
+                                    onChange: (e) => updateCompetence(index, e.target.value),
+                                    disabled: !editMode,
+                                    className: 'w-16 bg-gray-600 text-white px-2 py-2 rounded text-center font-bold'
+                                })
+                            )
+                        )
+                    )
+                );
+            };
+
+            const renderEquipement = () => {
+                return h('div', null,
+                    h('h2', { className: 'text-xl font-bold text-white mb-4' }, 'Équipement'),
+                    
+                    h('div', { className: 'mb-6' },
+                        h('h3', { className: 'text-lg font-bold text-purple-300 mb-3' }, 'Armes'),
+                        h('div', { className: 'bg-gray-700 p-3 rounded-lg mb-3' },
+                            h('input', {
+                                type: 'text',
+                                placeholder: 'Nom',
+                                value: newArme.nom,
+                                onChange: (e) => setNewArme(Object.assign({}, newArme, { nom: e.target.value })),
+                                disabled: !editMode,
+                                className: 'w-full bg-gray-600 text-white px-3 py-2 rounded mb-2'
+                            }),
+                            h('div', { className: 'flex gap-2' },
+                                h('input', {
+                                    type: 'text',
+                                    placeholder: 'Dégâts',
+                                    value: newArme.degats,
+                                    onChange: (e) => setNewArme(Object.assign({}, newArme, { degats: e.target.value })),
+                                    disabled: !editMode,
+                                    className: 'flex-1 bg-gray-600 text-white px-3 py-2 rounded'
+                                }),
+                                h('input', {
+                                    type: 'text',
+                                    placeholder: 'Portée',
+                                    value: newArme.portee,
+                                    onChange: (e) => setNewArme(Object.assign({}, newArme, { portee: e.target.value })),
+                                    disabled: !editMode,
+                                    className: 'flex-1 bg-gray-600 text-white px-3 py-2 rounded'
+                                }),
+                                h('button', {
+                                    onClick: addArme,
+                                    disabled: !editMode,
+                                    className: 'bg-purple-600 text-white px-4 py-2 rounded font-semibold'
+                                }, '+')
+                            )
+                        ),
+                        h('div', { className: 'space-y-2' },
+                            character.armes.map((arme, index) =>
+                                h('div', { key: index, className: 'bg-gray-700 p-3 rounded flex justify-between items-start' },
+                                    h('div', null,
+                                        h('div', { className: 'text-white font-semibold' }, arme.nom),
+                                        h('div', { className: 'text-gray-300 text-sm' }, 'Dégâts: ' + arme.degats + ' | Portée: ' + arme.portee)
+                                    ),
+                                    editMode && h('button', {
+                                        onClick: () => removeArme(index),
+                                        className: 'text-red-400 text-xl'
+                                    }, '×')
+                                )
+                            )
+                        )
+                    ),
+
+                    h('div', null,
+                        h('h3', { className: 'text-lg font-bold text-purple-300 mb-3' }, 'Équipement Général'),
+                        h('div', { className: 'bg-gray-700 p-3 rounded-lg mb-3 flex gap-2' },
+                            h('input', {
+                                type: 'text',
+                                placeholder: 'Nouvel équipement...',
+                                value: newItem,
+                                onChange: (e) => setNewItem(e.target.value),
+                                disabled: !editMode,
+                                className: 'flex-1 bg-gray-600 text-white px-3 py-2 rounded',
+                                onKeyPress: (e) => e.key === 'Enter' && addEquipement()
+                            }),
+                            h('button', {
+                                onClick: addEquipement,
+                                disabled: !editMode,
+                                className: 'bg-purple-600 text-white px-4 py-2 rounded font-semibold'
+                            }, '+')
+                        ),
+                        h('div', { className: 'space-y-2' },
+                            character.equipement.map((item, index) =>
+                                h('div', { key: index, className: 'bg-gray-700 p-3 rounded flex items-center justify-between' },
+                                    h('span', { className: 'text-white' }, item),
+                                    editMode && h('button', {
+                                        onClick: () => removeEquipement(index),
+                                        className: 'text-red-400 text-xl'
+                                    }, '×')
+                                )
+                            )
+                        )
+                    )
+                );
+            };
+
+            const renderNotes = () => {
+                return h('div', null,
+                    h('h2', { className: 'text-xl font-bold text-white mb-4' }, 'Notes'),
+                    h('div', { className: 'space-y-4' },
+                        h('div', null,
+                            h('label', { className: 'text-purple-300 font-semibold block mb-2' }, 'Historique'),
+                            h('textarea', {
+                                value: character.historique,
+                                onChange: (e) => updateCharacter('historique', e.target.value),
+                                disabled: !editMode,
+                                className: 'w-full bg-gray-700 text-white px-3 py-2 rounded h-32',
+                                placeholder: "L'histoire de votre personnage..."
+                            })
+                        ),
+                        h('div', null,
+                            h('label', { className: 'text-purple-300 font-semibold block mb-2' }, 'Notes de Session'),
+                            h('textarea', {
+                                value: character.notes,
+                                onChange: (e) => updateCharacter('notes', e.target.value),
+                                disabled: !editMode,
+                                className: 'w-full bg-gray-700 text-white px-3 py-2 rounded h-32',
+                                placeholder: 'Notes, objectifs, événements...'
+                            })
+                        )
+                    )
+                );
+            };
+
+            return h('div', { className: 'p-4 pb-20' },
+                h('div', { className: 'max-w-6xl mx-auto' },
+                    h('div', { className: 'bg-gray-800 rounded-lg shadow-2xl p-4 mb-4' },
+                        h('div', { className: 'mb-4' },
+                            h('h1', { className: 'text-2xl font-bold text-white mb-3' }, 'Chill RPG'),
+                            h('div', { className: 'flex gap-2 flex-wrap' },
+                                h('button', {
+                                    onClick: () => setEditMode(!editMode),
+                                    className: 'bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-semibold'
+                                }, editMode ? 'Verrouiller' : 'Éditer'),
+                                h('button', {
+                                    onClick: saveCharacter,
+                                    className: 'bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold'
+                                }, 'Exporter'),
+                                h('label', { className: 'bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg cursor-pointer text-sm font-semibold' },
+                                    'Importer',
+                                    h('input', { type: 'file', accept: '.json', onChange: loadCharacter, className: 'hidden' })
+                                )
+                            )
+                        ),
+                        h('div', { className: 'grid grid-cols-2 gap-3' },
+                            h('div', null,
+                                h('label', { className: 'text-gray-300 text-xs' }, 'Nom'),
+                                h('input', {
+                                    type: 'text',
+                                    value: character.nom,
+                                    onChange: (e) => updateCharacter('nom', e.target.value),
+                                    disabled: !editMode,
+                                    className: 'w-full bg-gray-700 text-white px-3 py-2 rounded mt-1'
+                                })
+                            ),
+                            h('div', null,
+                                h('label', { className: 'text-gray-300 text-xs' }, 'Profession'),
+                                h('input', {
+                                    type: 'text',
+                                    value: character.profession,
+                                    onChange: (e) => updateCharacter('profession', e.target.value),
+                                    disabled: !editMode,
+                                    className: 'w-full bg-gray-700 text-white px-3 py-2 rounded mt-1'
+                                })
+                            ),
+                            h('div', null,
+                                h('label', { className: 'text-gray-300 text-xs' }, 'Âge'),
+                                h('input', {
+                                    type: 'text',
+                                    value: character.age,
+                                    onChange: (e) => updateCharacter('age', e.target.value),
+                                    disabled: !editMode,
+                                    className: 'w-full bg-gray-700 text-white px-3 py-2 rounded mt-1'
+                                })
+                            ),
+                            h('div', null,
+                                h('label', { className: 'text-gray-300 text-xs' }, 'Sexe'),
+                                h('input', {
+                                    type: 'text',
+                                    value: character.sexe,
+                                    onChange: (e) => updateCharacter('sexe', e.target.value),
+                                    disabled: !editMode,
+                                    className: 'w-full bg-gray-700 text-white px-3 py-2 rounded mt-1'
+                                })
+                            )
+                        )
+                    ),
+
+                    h('div', { className: 'flex gap-2 mb-4 overflow-x-auto pb-2' },
+                        ['caracteristiques', 'competences', 'equipement', 'notes'].map(tab =>
+                            h('button', {
+                                key: tab,
+                                onClick: () => setActiveTab(tab),
+                                className: 'px-4 py-2 rounded-lg font-semibold whitespace-nowrap text-sm ' + (activeTab === tab ? 'bg-purple-600 text-white' : 'bg-gray-700 text-gray-300')
+                            }, tab.charAt(0).toUpperCase() + tab.slice(1))
+                        )
+                    ),
+
+                    h('div', { className: 'bg-gray-800 rounded-lg shadow-2xl p-4' },
+                        activeTab === 'caracteristiques' && renderCaracteristiques(),
+                        activeTab === 'competences' && renderCompetences(),
+                        activeTab === 'equipement' && renderEquipement(),
+                        activeTab === 'notes' && renderNotes()
+                    )
+                )
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('app'));
+        root.render(React.createElement(ChillApp));
+    </script>
+</body>
+</html>
